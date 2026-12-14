@@ -137,6 +137,23 @@ the `needs` of `gate`:
 With `publish: false` the fragment is produced, checked and kept as a workflow
 artefact only, without touching GHCR.
 
+## The changelog: trailers, generator, release step
+
+Every release of every repository gets an exact `CHANGELOG.md` section. Three
+parts carry it, described with their paste-ready calls in
+[docs/changelog.md](docs/changelog.md):
+
+- **the trailer check** [`pr-trailers`](.github/actions/pr-trailers/action.yml):
+  a pull request without a `Worklist: worklist://<scope>/item/<n>` trailer in its
+  description, or with a malformed one, is red; Dependabot is exempt;
+- **the generator** [`scripts/changelog/generate.sh`](scripts/changelog/generate.sh)
+  (also as the action `changelog-generate`): the section of a repository for a
+  target version, an internal table including the rows of the moved community
+  pins, or a public draft without internal addresses;
+- **the release step** [`changelog-release`](.github/actions/changelog-release/action.yml):
+  a release whose tag has no section fails loud, and the section becomes the
+  GitHub release's notes.
+
 ## Exceptions
 
 A fix that exists but cannot be adopted yet belongs in a `.trivyignore.yaml` at

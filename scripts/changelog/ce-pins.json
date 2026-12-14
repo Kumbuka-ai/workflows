@@ -1,0 +1,15 @@
+{
+  "maven": {
+    "kumbuka-dispatch.version": "kumbuka-dispatch",
+    "kumbuka-documents.version": "kumbuka-documents",
+    "kumbuka-guards.version": "kumbuka-guards",
+    "kumbuka-memory.version": "kumbuka-memory",
+    "kumbuka-server.version": "kumbuka-server",
+    "kumbuka-spi.version": "kumbuka-server",
+    "kumbuka-worklist.version": "kumbuka-worklist"
+  },
+  "npm": {
+    "@kumbuka-ai/console": "kumbuka-console",
+    "@kumbuka-ai/designsystem": "kumbuka-designsystem"
+  }
+}

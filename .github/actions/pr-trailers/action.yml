@@ -1,0 +1,56 @@
+# Copyright (c) 2026 JBAConsult - Architekturberatung Johannes Bayer-Albert
+# All rights reserved. Copying, reproduction, distribution or any other
+# use of this file, in whole or in part, without the prior written
+# permission of the copyright holder is prohibited.
+
+# The trailer check of a pull request (docs/changelog.md): red unless the
+# description carries at least one well-formed trailer
+#   Worklist: worklist://<scope>/item/<n>
+# and no line naming Worklist: or Dispatch: in another form. Pull requests
+# opened by dependabot[bot] are exempt. The trailers reach main through the
+# squash merge and are what the changelog generator reads, so a pull request
+# without them would land as a change nobody can trace to its item.
+#
+# The description is read from the API when the step runs, not from the event
+# payload: a re-run after the description was corrected judges the corrected
+# text. The calling workflow runs on `edited` as well, so a corrected
+# description turns the check green without a new commit. The job needs
+# `pull-requests: read`. The paste-ready job is in docs/changelog.md.
+name: pr-trailers
+description: Fail unless the pull request's description carries a well-formed Worklist trailer (Dependabot exempt).
+
+inputs:
+  scope:
+    description: The scope of the worklist and dispatch addresses.
+    required: false
+    default: kumbuka
+  token:
+    description: A token that reads the pull request; the job's own token does.
+    required: false
+    default: ${{ github.token }}
+
+runs:
+  using: composite
+  steps:
+    - name: the trailers of the pull request
+      shell: bash
+      env:
+        EVENT: ${{ github.event_name }}
+        GH_TOKEN: ${{ inputs.token }}
+        REPO: ${{ github.repository }}
+        NUMBER: ${{ github.event.pull_request.number }}
+        CHANGELOG_SCOPE: ${{ inputs.scope }}
+        ACTION_PATH: ${{ github.action_path }}
+      run: |
+        set -uo pipefail
+        case "$EVENT" in
+          pull_request|pull_request_target) ;;
+          *) echo "::error title=trailers::called on '$EVENT'; the trailer check judges a pull request and has none here"
+             exit 1 ;;
+        esac
+        gh api "repos/$REPO/pulls/$NUMBER" > "$RUNNER_TEMP/pr.json" \
+          || { echo "::error title=trailers::the pull request $REPO#$NUMBER cannot be read; its trailers are unknown"; exit 1; }
+        jq -r '.body // ""' "$RUNNER_TEMP/pr.json" > "$RUNNER_TEMP/pr-body.md"
+        author="$(jq -r '.user.login' "$RUNNER_TEMP/pr.json")"
+        echo "$REPO#$NUMBER by $author, description of $(wc -l < "$RUNNER_TEMP/pr-body.md") lines"
+        bash "$ACTION_PATH/../../../scripts/changelog/check-trailers.sh" "$RUNNER_TEMP/pr-body.md" "$author"
