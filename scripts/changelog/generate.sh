@@ -1,8 +1,6 @@
 #!/usr/bin/env bash
 # Copyright (c) 2026 JBAConsult - Architekturberatung Johannes Bayer-Albert
-# All rights reserved. Copying, reproduction, distribution or any other
-# use of this file, in whole or in part, without the prior written
-# permission of the copyright holder is prohibited.
+# SPDX-License-Identifier: Apache-2.0
 
 # The changelog generator (docs/changelog.md): the CHANGELOG.md section of one
 # repository for one target version, from git alone.

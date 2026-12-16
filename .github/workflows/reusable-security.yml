@@ -1,3 +1,6 @@
+# Copyright (c) 2026 JBAConsult - Architekturberatung Johannes Bayer-Albert
+# SPDX-License-Identifier: Apache-2.0
+
 # The security gates of the private repositories: Semgrep OSS, Trivy, Gitleaks.
 #
 # This replaces GitHub Advanced Security, which was switched off on 2026-09-25.
@@ -10,7 +13,7 @@
 # checks would drift apart and a rule change would have to be made nine times;
 # here a change is one pull request and it reaches everyone. Where a repository
 # needs an exception, the exception belongs to that repository's own tool
-# configuration (.semgrepignore, .trivyignore, .gitleaksignore) — never to this
+# configuration (.semgrepignore, .trivyignore.yaml, .gitleaksignore) — never to this
 # file, which must keep asking every repository the same question.
 #
 # Callers reference this at @main rather than at a commit. That is deliberate

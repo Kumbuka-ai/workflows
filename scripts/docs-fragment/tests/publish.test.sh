@@ -1,8 +1,6 @@
 #!/usr/bin/env bash
 # Copyright (c) 2026 JBAConsult - Architekturberatung Johannes Bayer-Albert
-# All rights reserved. Copying, reproduction, distribution or any other
-# use of this file, in whole or in part, without the prior written
-# permission of the copyright holder is prohibited.
+# SPDX-License-Identifier: Apache-2.0
 
 # Executable test of publish.sh, pushing into a local OCI image layout: the same
 # push the release makes to GHCR, without a registry. Every expected value is
