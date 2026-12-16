@@ -1,4 +1,7 @@
-# The security gates of the private repositories: Semgrep OSS, Trivy, Gitleaks.
+# Copyright (c) 2026 JBAConsult - Architekturberatung Johannes Bayer-Albert
+# SPDX-License-Identifier: Apache-2.0
+
+# The shared security gates: Semgrep OSS, Trivy, Gitleaks.
 #
 # This replaces GitHub Advanced Security, which was switched off on 2026-09-25.
 # Without GHAS a private repository has no code-scanning view, so a finding has
@@ -10,7 +13,7 @@
 # checks would drift apart and a rule change would have to be made nine times;
 # here a change is one pull request and it reaches everyone. Where a repository
 # needs an exception, the exception belongs to that repository's own tool
-# configuration (.semgrepignore, .trivyignore, .gitleaksignore) — never to this
+# configuration (.semgrepignore, .trivyignore.yaml, .gitleaksignore) — never to this
 # file, which must keep asking every repository the same question.
 #
 # Callers reference this at @main rather than at a commit. That is deliberate
@@ -174,7 +177,7 @@ jobs:
           fi
 
           # shellcheck disable=SC2086
-          # TRIVY'S OWN TIMEOUT, RAISED FROM ITS 5-MINUTE DEFAULT (satellite/29.17).
+          # TRIVY'S OWN TIMEOUT, RAISED FROM ITS 5-MINUTE DEFAULT.
           # The scan fails as `context deadline exceeded` when the five minutes run
           # out, and on this build host they run out under load rather than because
           # anything is wrong with the image: measured 2026-09-29, the same scan that
@@ -192,10 +195,10 @@ jobs:
           # download from the job altogether and is the obvious next lever — it is a
           # decision of its own and deliberately not part of this repair.
           # THE CANONICAL DATABASE FIRST, AND THE ORDER IS THE WHOLE POINT
-          # (satellite/29.17). Trivy's default is the list
+          #. Trivy's default is the list
           # [mirror.gcr.io/aquasec/trivy-db:2, ghcr.io/aquasecurity/trivy-db:2], and
           # on 2026-09-28 and 2026-09-29 the Google mirror answered a layer download
-          # with `404 Not Found` — twice, in infra and ee-memory, and the job died
+          # with `404 Not Found` — twice, in two different repositories, and the job died
           # with `failed to download vulnerability DB` rather than trying the second
           # entry.
           #

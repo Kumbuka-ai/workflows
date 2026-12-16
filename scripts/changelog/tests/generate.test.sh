@@ -1,12 +1,10 @@
 #!/usr/bin/env bash
 # Copyright (c) 2026 JBAConsult - Architekturberatung Johannes Bayer-Albert
-# All rights reserved. Copying, reproduction, distribution or any other
-# use of this file, in whole or in part, without the prior written
-# permission of the copyright holder is prohibited.
+# SPDX-License-Identifier: Apache-2.0
 
-# Executable test of generate.sh on repositories built here: an enterprise
-# repository that pins two community repositories (one of them by two
-# properties) and an npm package, and those community repositories as bare
+# Executable test of generate.sh on repositories built here: a downstream
+# repository that pins two upstream repositories (one of them by two
+# properties) and an npm package, and those pinned repositories as bare
 # remotes. Every expected section is written out here, not derived from the
 # generator.
 #
@@ -36,7 +34,7 @@ commit() { # <dir> <subject> [body]: a commit of whatever the tree holds, also w
   if [ -n "${3:-}" ]; then G -C "$1" commit -q --allow-empty -m "$2" -m "$3"; else G -C "$1" commit -q --allow-empty -m "$2"; fi
 }
 
-# --- the community repositories ---------------------------------------------------------
+# --- the pinned repositories ---------------------------------------------------------
 # kumbuka-dispatch: v0.1.0, two pull requests (a squash commit and a merge commit with a
 # branch commit under it), v0.2.0, one more, v0.3.0.
 ce=$T/src/kumbuka-dispatch
@@ -74,7 +72,7 @@ for r in kumbuka-dispatch kumbuka-server kumbuka-console; do
   G clone -q --bare "$T/src/$r" "$T/remotes/Kumbuka-ai/$r.git"
 done
 
-# --- the enterprise repository ------------------------------------------------------------
+# --- the downstream repository ------------------------------------------------------------
 # shellcheck disable=SC2016 # the literal value of a pom property, never expanded
 REV='${revision}'
 ee=$T/ee
@@ -108,9 +106,9 @@ expected_internal='## 1.1.0 (2026-12-14)
 # --- internal ---------------------------------------------------------------------------------
 gen "$ee" --repository Kumbuka-ai/ee --version 1.1.0 --kind internal --date 2026-12-14
 same "internal: exit 0" 0 "$RC"
-# Own rows first, newest first; then the community repositories by name, each newest first.
+# Own rows first, newest first; then the pinned repositories by name, each newest first.
 same "internal: the section, own rows and the rows of the moved pins" "$expected_internal" "$OUT"
-same "internal: one range per community repository, server once for two properties" \
+same "internal: one range per pinned repository, server once for two properties" \
   "1 1 1" "$(grep -c 'range Kumbuka-ai/kumbuka-dispatch v0.1.0..v0.2.0' <<<"$ERR") $(grep -c 'range Kumbuka-ai/kumbuka-server 0.1.0..0.2.0' <<<"$ERR") $(grep -c 'range Kumbuka-ai/kumbuka-console v1.0.0..v1.1.0' <<<"$ERR")"
 same "internal: a pin that is no version is named, not guessed" \
   1 "$(grep -cF "pin kumbuka-guards.version in pom.xml is '$REV', no version" <<<"$ERR")"
@@ -190,6 +188,23 @@ same "write the next version: above the older one" "## 1.2.0 (2026-12-21)|## 1.1
 gen "$ce" --repository Kumbuka-ai/kumbuka-dispatch --version 0.2.0 --kind public --ref v0.2.0 --write CHANGELOG.md
 same "write public: a new file in an AGPL repository opens with the AGPL block" \
   "SPDX-License-Identifier: AGPL-3.0-only" "$(sed -n 3p "$ce/CHANGELOG.md")"
+# The licence decides the header: MIT and Apache-2.0 get their SPDX line, the
+# opening lines of each LICENSE as those licences ship them.
+cp "$ce/LICENSE" "$T/agpl-licence"
+printf 'MIT License\n\nCopyright (c) 2026 Someone\n' > "$ce/LICENSE"
+gen "$ce" --repository Kumbuka-ai/kumbuka-dispatch --version 0.2.0 --kind public --ref v0.2.0 --write CHANGELOG-mit.md
+same "write public: a new file in an MIT repository opens with the MIT block" \
+  $'SPDX-License-Identifier: MIT\n-->' "$(sed -n 3,4p "$ce/CHANGELOG-mit.md")"
+printf '\n                                 Apache License\n                           Version 2.0, January 2004\n' > "$ce/LICENSE"
+gen "$ce" --repository Kumbuka-ai/kumbuka-dispatch --version 0.2.0 --kind public --ref v0.2.0 --write CHANGELOG-apache.md
+same "write public: a new file in an Apache-2.0 repository opens with the Apache block" \
+  $'SPDX-License-Identifier: Apache-2.0\n-->' "$(sed -n 3,4p "$ce/CHANGELOG-apache.md")"
+printf 'Some other licence\n' > "$ce/LICENSE"
+gen "$ce" --repository Kumbuka-ai/kumbuka-dispatch --version 0.2.0 --kind public --ref v0.2.0 --write CHANGELOG-other.md
+same "write public: any other licence gets the proprietary block" \
+  "All rights reserved. Copying, reproduction, distribution or any other" "$(sed -n 3p "$ce/CHANGELOG-other.md")"
+cp "$T/agpl-licence" "$ce/LICENSE"
+rm -f "$ce/CHANGELOG-mit.md" "$ce/CHANGELOG-apache.md" "$ce/CHANGELOG-other.md"
 printf 'edited by hand\n' >> "$ce/CHANGELOG.md"
 before=$(cat "$ce/CHANGELOG.md")
 gen "$ce" --repository Kumbuka-ai/kumbuka-dispatch --version 0.2.0 --kind public --ref v0.2.0 --write CHANGELOG.md

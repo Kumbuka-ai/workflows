@@ -1,4 +1,6 @@
 #!/usr/bin/env bash
+# Copyright (c) 2026 JBAConsult - Architekturberatung Johannes Bayer-Albert
+# SPDX-License-Identifier: Apache-2.0
 # The Trivy image scan, run inside the job that built the image (action.yml next
 # to this file). Moved here verbatim from reusable-security-image.yml; what
 # changed is only the input: the image is named by the caller instead of being
@@ -53,7 +55,7 @@ DOCKER_SOCK="${DOCKER_SOCK#unix://}"
 echo "docker socket: $DOCKER_SOCK"
 
 # shellcheck disable=SC2086
-# TRIVY'S OWN TIMEOUT, RAISED FROM ITS 5-MINUTE DEFAULT (satellite/29.17).
+# TRIVY'S OWN TIMEOUT, RAISED FROM ITS 5-MINUTE DEFAULT.
 # The scan fails as `context deadline exceeded` when the five minutes run
 # out, and on this build host they run out under load rather than because
 # anything is wrong with the image: measured 2026-09-29, the same scan that
@@ -73,10 +75,10 @@ echo "docker socket: $DOCKER_SOCK"
 # and a preloaded copy that is too old is never used quietly: it is a warning
 # annotation in the job, then the download.
 # THE CANONICAL DATABASE FIRST, AND THE ORDER IS THE WHOLE POINT
-# (satellite/29.17). Trivy's default is the list
+#. Trivy's default is the list
 # [mirror.gcr.io/aquasec/trivy-db:2, ghcr.io/aquasecurity/trivy-db:2], and
 # on 2026-09-28 and 2026-09-29 the Google mirror answered a layer download
-# with `404 Not Found` — twice, in infra and ee-memory, and the job died
+# with `404 Not Found` — twice, in two different repositories, and the job died
 # with `failed to download vulnerability DB` rather than trying the second
 # entry.
 #

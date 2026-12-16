@@ -1,8 +1,6 @@
 <!--
 Copyright (c) 2026 JBAConsult - Architekturberatung Johannes Bayer-Albert
-All rights reserved. Copying, reproduction, distribution or any other
-use of this file, in whole or in part, without the prior written
-permission of the copyright holder is prohibited.
+SPDX-License-Identifier: Apache-2.0
 -->
 
 <p align="center">
@@ -21,7 +19,7 @@ permission of the copyright holder is prohibited.
 
 <p align="center">
   <a href="https://github.com/Kumbuka-ai/workflows/actions/workflows/self-test.yml"><img src="https://img.shields.io/github/actions/workflow/status/Kumbuka-ai/workflows/self-test.yml?branch=main&style=flat-square&label=CI&color=FF5B1F" alt="CI"></a>
-  <a href="#license"><img src="https://img.shields.io/badge/license-all%20rights%20reserved-FF5B1F?style=flat-square" alt="License: all rights reserved"></a>
+  <a href="LICENSE"><img src="https://img.shields.io/badge/license-Apache--2.0-FF5B1F?style=flat-square" alt="License: Apache-2.0"></a>
   <a href="https://docs.github.com/en/actions/sharing-automations/reusing-workflows"><img src="https://img.shields.io/badge/GitHub%20Actions-reusable%20workflows-15233F?style=flat-square&logo=githubactions&logoColor=white" alt="GitHub Actions reusable workflows"></a>
   <a href="#pinning"><img src="https://img.shields.io/badge/Semgrep%20OSS-1.178.0-15233F?style=flat-square&logoColor=white" alt="Semgrep OSS 1.178.0"></a>
   <a href="#pinning"><img src="https://img.shields.io/badge/Trivy-0.74.0-15233F?style=flat-square&logoColor=white" alt="Trivy 0.74.0"></a>
@@ -461,8 +459,8 @@ scripts/
 
 ## License
 
-This repository is published so that other repositories can call its workflows.
-It carries no open-source licence: all rights are reserved, and each file says
-so in its header.
+Licensed under the [Apache License, Version 2.0](LICENSE). See [NOTICE](NOTICE)
+for the attribution notice. Each file carries the licence as an SPDX identifier
+in its header.
 
 © 2026 JBAConsult - Architekturberatung Johannes Bayer-Albert

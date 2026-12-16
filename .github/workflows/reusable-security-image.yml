@@ -1,3 +1,6 @@
+# Copyright (c) 2026 JBAConsult - Architekturberatung Johannes Bayer-Albert
+# SPDX-License-Identifier: Apache-2.0
+
 # Trivy against the container images a repository ships.
 #
 # Separate from `reusable-security.yml` rather than a job inside it, for a
@@ -78,7 +81,7 @@ jobs:
       # Organisation rule for jobs that run on apollo: no GitHub cache
       # (`cache-from`/`cache-to: type=gha`, `actions/cache`, the `cache:` input of
       # setup-node/setup-java) unless a measurement shows it to be faster. Measured
-      # in a real ee-worklist run: `type=gha` pulled base layers at 0,4 MB/s
+      # in a real run of a service image build: `type=gha` pulled base layers at 0,4 MB/s
       # (158 MB in 383 s) while Docker Hub delivered ~9 MB/s in the same run.
       # This job uses none, and must not start to.
       #
