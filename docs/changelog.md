@@ -88,17 +88,17 @@ The range runs from the previous release tag (the highest `vX.Y.Z` below the
 target reachable from `--ref`, or `--since`) to `--ref`, along the first parent:
 one row per squash commit. The checkout needs its history and its tags.
 
-**internal** — enterprise editions (`ee-console`, `ee-dispatch`, `ee-documents`,
-`ee-memory`, `ee-worklist`, `platform`) and proprietary repositories released
-by tag without a community partner (`ops-console`, `keycloak`):
+**internal** — repositories that are not published under the AGPL: a
+downstream composition build that pins AGPL repositories, a deploying stack, or
+any other repository released by tag:
 
 ```markdown
 ## 0.9.0 (2026-12-14)
 
 | Item | Repository | Pull request | Change | Dispatch |
 |---|---|---|---|---|
-| worklist://kumbuka/item/<n> | Kumbuka-ai/ee-dispatch | Kumbuka-ai/ee-dispatch #<n> | <title of the pull request> | dispatch://kumbuka/<selector>/<n>.<sub> |
-|  | Kumbuka-ai/ee-dispatch |  | <subject of a direct commit without trailers> |  |
+| worklist://kumbuka/item/<n> | Kumbuka-ai/your-service | Kumbuka-ai/your-service #<n> | <title of the pull request> | dispatch://kumbuka/<selector>/<n>.<sub> |
+|  | Kumbuka-ai/your-service |  | <subject of a direct commit without trailers> |  |
 | worklist://kumbuka/item/<n>, worklist://kumbuka/item/<m> | Kumbuka-ai/kumbuka-dispatch | Kumbuka-ai/kumbuka-dispatch #<n> | <title of a pull request of the moved pin's range> |  |
 ```
 
@@ -110,19 +110,19 @@ earlier release is filled in after the fact. The table is generated whole and
 never edited by hand: `--write` replaces an internal section of the same
 version.
 
-The table covers the community edition the release pins: for every pin of
+The table covers the AGPL repositories the release pins: for every pin of
 [`ce-pins.json`](../scripts/changelog/ce-pins.json) (pom properties such as
 `kumbuka-dispatch.version`, `kumbuka-guards.version`, `kumbuka-server.version`
 and `kumbuka-spi.version`, in any `pom.xml` of the tree; `@kumbuka-ai/console`
 and `@kumbuka-ai/designsystem` in any `package.json`) whose version moved between
-the previous tag and `--pins-ref`, the rows of that community repository from
+the previous tag and `--pins-ref`, the rows of that pinned repository from
 the old pin's tag to the new one's follow the repository's own rows. A pin that
 is new, moved down, or not a version `X.Y.Z` is named on stderr and adds no
-rows; a pinned version without its tag stops the run. A new community artefact
+rows; a pinned version without its tag stops the run. A new pinned artefact
 is one line in the map.
 
-**public** — community editions (`console`, `dispatch`, `documents`, `guards`,
-`memory`, `server`, `worklist`, `designsystem`): `## X.Y.Z` and the titles of the
+**public** — repositories published under an open-source licence (the AGPL
+services and libraries, `designsystem`): `## X.Y.Z` and the titles of the
 pull requests as a list, under a marker comment `changelog-draft`. That is a
 draft. Whoever prepares the release rewrites it in plain language for operators
 and users, after the model of the
@@ -132,6 +132,11 @@ it. The public section never names `worklist://` or `dispatch://`: a title that
 does stops the generator, and the release step refuses such a section in a
 public repository. `--write` never overwrites a public section.
 
+A `CHANGELOG.md` that `--write` creates opens with the copyright block of its
+repository, chosen by the opening lines of its `LICENSE`: the AGPL notice, the
+SPDX identifier for MIT or Apache-2.0, or the all-rights-reserved block for any
+other licence or none.
+
 ### Who calls it
 
 - **A release preparation pull request**, before the tag: run the script in the
@@ -139,7 +144,7 @@ public repository. `--write` never overwrites a public section.
   workflow with `fetch-depth: 0`) and commit the file with the version bump.
 - **The SRA**, in its version pull request (the pin pull request of each
   consumer): with `--ref origin/main --pins-ref HEAD`, so that the pins of the
-  pull request decide the community rows and its own commit is no row.
+  pull request decide the pinned rows and its own commit is no row.
 - **A release dispatch**: as the preparation pull request does.
 
 A section dated at preparation keeps that date when the tag follows later;

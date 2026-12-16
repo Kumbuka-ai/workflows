@@ -3,12 +3,12 @@
 
 # The changelog generator (docs/changelog.md, scripts/changelog/generate.sh) as
 # a step: the CHANGELOG.md section of the calling repository for a target
-# version, internal (the table, with the rows of the moved community pins) or
+# version, internal (the table, with the rows of the moved pins) or
 # public (a draft without internal addresses). For a release preparation that
 # runs in a workflow; the SRA and a release dispatch call the script itself.
 #
 # The checkout must carry the history and the tags: actions/checkout with
-# fetch-depth: 0. Community repositories are cloned from github.com; they are
+# fetch-depth: 0. Pinned repositories are cloned from github.com; they are
 # public, so no token is needed for them.
 name: changelog-generate
 description: Generate the CHANGELOG.md section of this repository for a target version.
@@ -18,7 +18,7 @@ inputs:
     description: The target version, X.Y.Z (vX.Y.Z is read too).
     required: true
   kind:
-    description: internal (enterprise and proprietary repositories) or public (community editions).
+    description: internal (repositories not published under the AGPL; a table generated whole) or public (repositories published under the AGPL; a draft list).
     required: true
   repository:
     description: owner/repo, as it appears in the table.
