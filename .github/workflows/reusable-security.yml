@@ -1,3 +1,8 @@
+# Copyright (c) 2026 JBAConsult - Architekturberatung Johannes Bayer-Albert
+# All rights reserved. Copying, reproduction, distribution or any other
+# use of this file, in whole or in part, without the prior written
+# permission of the copyright holder is prohibited.
+
 # The security gates of the private repositories: Semgrep OSS, Trivy, Gitleaks.
 #
 # This replaces GitHub Advanced Security, which was switched off on 2026-09-25.
@@ -273,6 +278,25 @@ jobs:
             -type f \( -name 'pom.xml' -o -name 'package.json' -o -name 'go.mod' \
                      -o -name 'Cargo.toml' -o -name 'Gemfile' -o -name 'composer.json' \
                      -o -name 'requirements*.txt' -o -name 'Dockerfile*' \) -print 2>/dev/null || true)
+
+          # A package.json that declares no dependency of any kind is not a
+          # manifest in this sense: there is nothing for Trivy to resolve, with
+          # or without a lockfile (measured: 0 targets either way), so counting
+          # it would make the gate one that can never be satisfied — the case the
+          # paragraph above exists to avoid. Only a file that parses and holds
+          # no dependency field with an entry is dropped; one that fails to
+          # parse, or has an odd field jq cannot measure, still counts.
+          manifest_list=$(printf '%s\n' "$manifest_list" | while IFS= read -r f; do
+            [ -z "$f" ] && continue
+            if [ "$(basename "$f")" = package.json ] && jq -e '
+                 [.dependencies, .devDependencies, .optionalDependencies,
+                  .peerDependencies, .bundleDependencies, .bundledDependencies]
+                 | map(select(. != null) | length) | add // 0 | . == 0' "$f" >/dev/null 2>&1; then
+              echo "not counted, declares no dependencies: ${f#"$GITHUB_WORKSPACE"/}" >&2
+              continue
+            fi
+            printf '%s\n' "$f"
+          done)
 
           # Whatever the scan was told to skip does not count here either.
           # Counting a manifest nobody asked Trivy to look at turns this check
