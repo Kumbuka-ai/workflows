@@ -1,0 +1,53 @@
+# Copyright (c) 2026 JBAConsult - Architekturberatung Johannes Bayer-Albert
+# All rights reserved. Copying, reproduction, distribution or any other
+# use of this file, in whole or in part, without the prior written
+# permission of the copyright holder is prohibited.
+
+# The release step of the changelog (docs/changelog.md): a release run fails
+# loud when CHANGELOG.md has no section for the version of its tag, when the
+# section is empty, or when it is still the generated public draft; in a public
+# repository also when it names an internal address. Green, it hands the
+# section's content to the GitHub release as a notes file.
+#
+# Call it in the release workflow's first job, before anything is built or
+# published, and again in the job that creates the GitHub release to take the
+# notes from it (`gh release create ... --notes-file <notes-file>`). The
+# checkout must hold the tagged tree.
+name: changelog-release
+description: Fail unless CHANGELOG.md has a section for the tag's version; write that section as release notes.
+
+inputs:
+  tag:
+    description: The release tag, vX.Y.Z (refs/tags/vX.Y.Z is read too).
+    required: true
+  changelog:
+    description: Path of the changelog in the checkout.
+    required: false
+    default: CHANGELOG.md
+  public:
+    description: >-
+      'true' where the repository is public: a section naming worklist:// or
+      dispatch:// is then red too. Defaults to what GitHub says of the repository.
+    required: false
+    default: ${{ github.event.repository.private == false }}
+
+outputs:
+  notes-file:
+    description: The file holding the section's content, without its heading.
+    value: ${{ steps.section.outputs.notes-file }}
+
+runs:
+  using: composite
+  steps:
+    - name: the changelog section of the tag
+      id: section
+      shell: bash
+      env:
+        TAG: ${{ inputs.tag }}
+        CHANGELOG: ${{ inputs.changelog }}
+        CHANGELOG_PUBLIC: ${{ inputs.public }}
+        ACTION_PATH: ${{ github.action_path }}
+      run: |
+        notes="$RUNNER_TEMP/changelog-release-notes.md"
+        bash "$ACTION_PATH/../../../scripts/changelog/release-section.sh" "$TAG" "$CHANGELOG" "$notes"
+        echo "notes-file=$notes" >> "$GITHUB_OUTPUT"

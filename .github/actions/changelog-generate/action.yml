@@ -1,0 +1,76 @@
+# Copyright (c) 2026 JBAConsult - Architekturberatung Johannes Bayer-Albert
+# All rights reserved. Copying, reproduction, distribution or any other
+# use of this file, in whole or in part, without the prior written
+# permission of the copyright holder is prohibited.
+
+# The changelog generator (docs/changelog.md, scripts/changelog/generate.sh) as
+# a step: the CHANGELOG.md section of the calling repository for a target
+# version, internal (the table, with the rows of the moved community pins) or
+# public (a draft without internal addresses). For a release preparation that
+# runs in a workflow; the SRA and a release dispatch call the script itself.
+#
+# The checkout must carry the history and the tags: actions/checkout with
+# fetch-depth: 0. Community repositories are cloned from github.com; they are
+# public, so no token is needed for them.
+name: changelog-generate
+description: Generate the CHANGELOG.md section of this repository for a target version.
+
+inputs:
+  version:
+    description: The target version, X.Y.Z (vX.Y.Z is read too).
+    required: true
+  kind:
+    description: internal (enterprise and proprietary repositories) or public (community editions).
+    required: true
+  repository:
+    description: owner/repo, as it appears in the table.
+    required: false
+    default: ${{ github.repository }}
+  ref:
+    description: The end of the range.
+    required: false
+    default: HEAD
+  pins-ref:
+    description: Where the new pins are read; the end of the range when empty.
+    required: false
+    default: ''
+  date:
+    description: The date of an internal heading, YYYY-MM-DD; today (UTC) when empty.
+    required: false
+    default: ''
+  write:
+    description: A changelog file to write the section into; nothing is written when empty.
+    required: false
+    default: ''
+
+outputs:
+  section-file:
+    description: The file holding the generated section.
+    value: ${{ steps.generate.outputs.section-file }}
+
+runs:
+  using: composite
+  steps:
+    - name: generate the section
+      id: generate
+      shell: bash
+      env:
+        VERSION: ${{ inputs.version }}
+        KIND: ${{ inputs.kind }}
+        REPOSITORY: ${{ inputs.repository }}
+        REF: ${{ inputs.ref }}
+        PINS_REF: ${{ inputs.pins-ref }}
+        DATE: ${{ inputs.date }}
+        WRITE: ${{ inputs.write }}
+        ACTION_PATH: ${{ github.action_path }}
+      run: |
+        set -euo pipefail
+        args=(--repository "$REPOSITORY" --version "$VERSION" --kind "$KIND" --ref "$REF")
+        [ -z "$PINS_REF" ] || args+=(--pins-ref "$PINS_REF")
+        [ -z "$DATE" ] || args+=(--date "$DATE")
+        [ -z "$WRITE" ] || args+=(--write "$WRITE")
+        section="$RUNNER_TEMP/changelog-section.md"
+        bash "$ACTION_PATH/../../../scripts/changelog/generate.sh" "${args[@]}" > "$section"
+        cat "$section"
+        { echo "### Changelog section"; echo; cat "$section"; } >> "$GITHUB_STEP_SUMMARY"
+        echo "section-file=$section" >> "$GITHUB_OUTPUT"
