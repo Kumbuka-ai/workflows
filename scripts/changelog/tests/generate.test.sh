@@ -170,6 +170,17 @@ same "public: exit 0" 0 "$RC"
 # trailers of the commits (item 10 and 11, sprint/1.1) are no column.
 same "public: the dated table, no address, no marker" "$expected_public" "$OUT"
 same "public: no draft marker" 0 "$(grep -c 'changelog-draft' <<<"$OUT")"
+# The enterprise repository as public: its own rows, the direct commit with an empty pull
+# request, no trailer and no row of the moved community pins.
+gen "$ee" --repository Kumbuka-ai/ee --version 1.1.0 --kind public --ref v1.1.0 --date 2026-12-14
+same "public of a repository with moved pins: its own rows alone, the direct commit without a pull request" \
+  '## 1.1.0 (2026-12-14)
+
+| Repository | Pull request | Change |
+|---|---|---|
+| Kumbuka-ai/ee | Kumbuka-ai/ee #12 | Example in a fence |
+| Kumbuka-ai/ee |  | A direct commit from before the rule |
+| Kumbuka-ai/ee | Kumbuka-ai/ee #11 | Pin the CE cores |' "$OUT"
 commit "$ce" "Fix the link to worklist://kumbuka/item/5 (#8)"
 gen "$ce" --repository Kumbuka-ai/kumbuka-dispatch --version 0.4.0 --kind public
 same "public: a title with an internal address: red, named" "1 1" "$RC $(grep -c 'would carry an internal address' <<<"$ERR")"

@@ -30,9 +30,10 @@
 #
 # The section goes to stdout. With --write it also goes into that file: before
 # the first release section (in a public file below a `## Unreleased` above it),
-# or in place of a section of the same version the generator wrote (the table is
-# generated, never edited). A public section of the same version that is not the
-# generated table is never overwritten. A file that does not exist yet is
+# or in place of a section of the same version (the table is generated, never
+# edited). A public section of the same version is replaced only where its first
+# line that is not blank is the head of the generated table; any other is left as
+# it is and the run stops. A file that does not exist yet is
 # created with the copyright block of its repository (AGPL where the checkout's
 # LICENSE is).
 #

@@ -144,7 +144,8 @@ never names `worklist://` or `dispatch://`: a title that does stops the
 generator, and the release step refuses such a section in a public repository.
 `--write` puts a new section below a `## Unreleased` at the top of the file,
 above the latest release; it replaces a section of the same version only where
-that section is the generated table, and never overwrites one written by hand.
+the first line of that section that is not blank is the head of the generated
+table, and otherwise stops without touching the file.
 
 ### Who calls it
 
