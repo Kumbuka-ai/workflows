@@ -12,8 +12,10 @@
 # The section is the one heading `## X.Y.Z` or `## X.Y.Z (YYYY-MM-DD)` (a `v`
 # before the version is read too) and everything up to the next `## ` heading.
 # Red, naming why, when the file is missing, when it has no such heading or two,
-# when the section has no content, or when it still carries the draft marker the
-# generator puts on a public section (it has not been rewritten for its readers).
+# when the section has no content, or when it still carries the draft marker an
+# earlier version of the generator put on a public section (a draft never meant
+# to be published as it stood). The public section the generator writes now is
+# the dated table, which passes as it is.
 # With CHANGELOG_PUBLIC=true (a public repository) it is red as well when the
 # section names an internal address (worklist:// or dispatch://).
 # Green, the section's content without its heading is written to <notes file>.
@@ -56,7 +58,7 @@ rm -f "$out.tmp"
 
 grep -q '[^[:space:]]' "$out" || red "the section for $version in $file is empty"
 if grep -q "$DRAFT_MARKER" "$out"; then
-  red "the section for $version in $file is still the generated draft ($DRAFT_MARKER): rewrite it for its readers and remove the marker"
+  red "the section for $version in $file is still a generated draft ($DRAFT_MARKER): generate it again or remove the marker"
 fi
 if [ "${CHANGELOG_PUBLIC:-false}" = true ] && grep -nE '(worklist|dispatch)://' "$out" >&2; then
   red "the section for $version in $file names an internal address (above); a public release carries none"

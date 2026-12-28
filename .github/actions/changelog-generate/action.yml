@@ -6,7 +6,7 @@
 # The changelog generator (docs/changelog.md, scripts/changelog/generate.sh) as
 # a step: the CHANGELOG.md section of the calling repository for a target
 # version, internal (the table, with the rows of the moved community pins) or
-# public (a draft without internal addresses). For a release preparation that
+# public (the table of the pull requests, without internal addresses). For a release preparation that
 # runs in a workflow; the SRA and a release dispatch call the script itself.
 #
 # The checkout must carry the history and the tags: actions/checkout with
@@ -35,7 +35,7 @@ inputs:
     required: false
     default: ''
   date:
-    description: The date of an internal heading, YYYY-MM-DD; today (UTC) when empty.
+    description: The date of the heading, YYYY-MM-DD; today (UTC) when empty.
     required: false
     default: ''
   write:

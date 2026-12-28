@@ -274,8 +274,8 @@ parts carry it, described with their paste-ready calls in
   [docs/changelog.md](docs/changelog.md#the-trailers);
 - **the generator** [`scripts/changelog/generate.sh`](scripts/changelog/generate.sh)
   (also as the action `changelog-generate`): the section of a repository for a
-  target version, from git alone — an internal table, or a public draft without
-  internal addresses (`--kind internal|public`);
+  target version, from git alone — an internal table, or a public table of the
+  pull requests without internal addresses (`--kind internal|public`);
 - **the release step** `changelog-release`: a release whose tag has no section
   fails loud, and the section becomes the GitHub release's notes.
 

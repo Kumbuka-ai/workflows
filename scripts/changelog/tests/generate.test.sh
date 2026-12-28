@@ -8,7 +8,8 @@
 # repository that pins two community repositories (one of them by two
 # properties) and an npm package, and those community repositories as bare
 # remotes. Every expected section is written out here, not derived from the
-# generator.
+# generator; the public section written into a file is also put through the
+# release gate (release-section.sh) of a public repository.
 #
 #   bash scripts/changelog/tests/generate.test.sh
 set -uo pipefail
@@ -157,15 +158,18 @@ same "a pin without a tag: red, named" "1 1" "$RC $(grep -c 'has no tag for the 
 G -C "$ee" switch -q main
 
 # --- public ---------------------------------------------------------------------------------
-gen "$ce" --repository Kumbuka-ai/kumbuka-dispatch --version 0.2.0 --kind public --ref v0.2.0
+expected_public='## 0.2.0 (2026-12-14)
+
+| Repository | Pull request | Change |
+|---|---|---|
+| Kumbuka-ai/kumbuka-dispatch | Kumbuka-ai/kumbuka-dispatch #6 | Pipes \| in a title |
+| Kumbuka-ai/kumbuka-dispatch | Kumbuka-ai/kumbuka-dispatch #5 | Lists written whole |'
+gen "$ce" --repository Kumbuka-ai/kumbuka-dispatch --version 0.2.0 --kind public --ref v0.2.0 --date 2026-12-14
 same "public: exit 0" 0 "$RC"
-same "public: the draft under its marker, no address, no date" \
-  '## 0.2.0
-
-<!-- changelog-draft: the titles of the pull requests since v0.1.0. Rewrite them in plain language for operators and users, then remove this comment; the release refuses a section that still carries it. -->
-
-- Pipes \| in a title
-- Lists written whole' "$OUT"
+# The commits of the range newest first, the branch commit under the merge no row; the
+# trailers of the commits (item 10 and 11, sprint/1.1) are no column.
+same "public: the dated table, no address, no marker" "$expected_public" "$OUT"
+same "public: no draft marker" 0 "$(grep -c 'changelog-draft' <<<"$OUT")"
 commit "$ce" "Fix the link to worklist://kumbuka/item/5 (#8)"
 gen "$ce" --repository Kumbuka-ai/kumbuka-dispatch --version 0.4.0 --kind public
 same "public: a title with an internal address: red, named" "1 1" "$RC $(grep -c 'would carry an internal address' <<<"$ERR")"
@@ -187,14 +191,32 @@ gen "$ee" --repository Kumbuka-ai/ee --version 1.2.0 --kind internal --date 2026
 same "write the next version: above the older one" "## 1.2.0 (2026-12-21)|## 1.1.0 (2026-12-20)" \
   "$(grep '^## ' "$ee/CHANGELOG.md" | paste -sd'|' -)"
 
-gen "$ce" --repository Kumbuka-ai/kumbuka-dispatch --version 0.2.0 --kind public --ref v0.2.0 --write CHANGELOG.md
+gen "$ce" --repository Kumbuka-ai/kumbuka-dispatch --version 0.2.0 --kind public --ref v0.2.0 --date 2026-12-14 --write CHANGELOG.md
 same "write public: a new file in an AGPL repository opens with the AGPL block" \
   "SPDX-License-Identifier: AGPL-3.0-only" "$(sed -n 3p "$ce/CHANGELOG.md")"
-printf 'edited by hand\n' >> "$ce/CHANGELOG.md"
+same "write public: the section is in the file" 1 "$(grep -c '^## 0.2.0 (2026-12-14)$' "$ce/CHANGELOG.md")"
+# The release gate of a public repository takes the generated section as it is.
+gate=$(CHANGELOG_PUBLIC=true bash "$here/../release-section.sh" v0.2.0 "$ce/CHANGELOG.md" "$T/notes.md" 2>&1); grc=$?
+same "write public: the release gate of a public repository is green on it" "0 1" "$grc $(grep -c 'changelog GREEN' <<<"$gate")"
+same "write public: the release notes are the table" \
+  "$(sed -n '3,$p' <<<"$expected_public")" "$(cat "$T/notes.md")"
+gen "$ce" --repository Kumbuka-ai/kumbuka-dispatch --version 0.2.0 --kind public --ref v0.2.0 --date 2026-12-20 --write CHANGELOG.md
+same "write public again: the generated section is replaced, not doubled" "0 0 1 2" \
+  "$RC $(grep -c '^## 0.2.0 (2026-12-14)$' "$ce/CHANGELOG.md") $(grep -c '^## 0.2.0 (2026-12-20)$' "$ce/CHANGELOG.md") $(grep -c '^| Kumbuka-ai/' "$ce/CHANGELOG.md")"
+# A section of the version written by hand is never overwritten.
+printf '\n## 0.1.0\n\nWritten by hand.\n' >> "$ce/CHANGELOG.md"
 before=$(cat "$ce/CHANGELOG.md")
-gen "$ce" --repository Kumbuka-ai/kumbuka-dispatch --version 0.2.0 --kind public --ref v0.2.0 --write CHANGELOG.md
-same "write public again: refused, the file untouched" "1 1" "$RC $(grep -c 'never overwritten' <<<"$ERR")"
-same "write public again: the hand-edited text stays" "$before" "$(cat "$ce/CHANGELOG.md")"
+gen "$ce" --repository Kumbuka-ai/kumbuka-dispatch --version 0.1.0 --kind public --ref v0.1.0 --write CHANGELOG.md
+same "write public over a section written by hand: refused, named" "1 1" "$RC $(grep -c 'not the generated table; it is never overwritten' <<<"$ERR")"
+same "write public over a section written by hand: the file untouched" "$before" "$(cat "$ce/CHANGELOG.md")"
+# A file with an Unreleased section on top: the new version goes below it, above the last release.
+printf '# Changelog\n\n## Unreleased\n\n- Merged, not released.\n\n## 0.2.0\n\n- Older.\n' > "$ce/CHANGELOG.md"
+gen "$ce" --repository Kumbuka-ai/kumbuka-dispatch --version 0.3.0 --kind public --ref v0.3.0 --date 2026-12-21 --write CHANGELOG.md
+same "write public below Unreleased: the headings in order" "0 ## Unreleased|## 0.3.0 (2026-12-21)|## 0.2.0" \
+  "$RC $(grep '^## ' "$ce/CHANGELOG.md" | paste -sd'|' -)"
+same "write public below Unreleased: the row of 0.3.0 under its heading" \
+  "| Kumbuka-ai/kumbuka-dispatch | Kumbuka-ai/kumbuka-dispatch #7 | After the pin |" \
+  "$(sed -n '/^## 0.3.0/,/^## 0.2.0/p' "$ce/CHANGELOG.md" | grep '^| Kumbuka-ai/')"
 
 # --- called wrongly ---------------------------------------------------------------------------
 gen "$ee" --repository Kumbuka-ai/ee --version 1.2 --kind internal

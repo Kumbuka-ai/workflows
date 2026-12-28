@@ -5,9 +5,9 @@
 
 # The release step of the changelog (docs/changelog.md): a release run fails
 # loud when CHANGELOG.md has no section for the version of its tag, when the
-# section is empty, or when it is still the generated public draft; in a public
-# repository also when it names an internal address. Green, it hands the
-# section's content to the GitHub release as a notes file.
+# section is empty, or when it still carries the draft marker of an earlier
+# generator; in a public repository also when it names an internal address.
+# Green, it hands the section's content to the GitHub release as a notes file.
 #
 # Call it in the release workflow's first job, before anything is built or
 # published, and again in the job that creates the GitHub release to take the
