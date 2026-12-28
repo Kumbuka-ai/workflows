@@ -124,15 +124,28 @@ rows; a pinned version without its tag stops the run. A new community artefact
 is one line in the map.
 
 **public** — community editions (`console`, `dispatch`, `documents`, `guards`,
-`memory`, `server`, `worklist`, `designsystem`): `## X.Y.Z` and the titles of the
-pull requests as a list, under a marker comment `changelog-draft`. That is a
-draft. Whoever prepares the release rewrites it in plain language for operators
-and users, after the model of the
-[changelog of kumbuka-dispatch](https://github.com/Kumbuka-ai/kumbuka-dispatch/blob/main/CHANGELOG.md),
-and removes the marker; the release step refuses a section that still carries
-it. The public section never names `worklist://` or `dispatch://`: a title that
-does stops the generator, and the release step refuses such a section in a
-public repository. `--write` never overwrites a public section.
+`memory`, `server`, `worklist`, `designsystem`):
+
+```markdown
+## 0.25.0 (2026-12-28)
+
+| Repository | Pull request | Change |
+|---|---|---|
+| Kumbuka-ai/kumbuka-dispatch | Kumbuka-ai/kumbuka-dispatch #<n> | <title of the pull request> |
+| Kumbuka-ai/kumbuka-dispatch |  | <subject of a direct commit> |
+```
+
+The same rows as the internal table has for the repository itself, without the
+trailers and without community rows. It is the finished section: a technical
+changelog is enough for every repository, and the release step takes it as it
+is generated. A text in plain language for operators and users is no part of
+the release; whoever wants one writes it beside the table. The public section
+never names `worklist://` or `dispatch://`: a title that does stops the
+generator, and the release step refuses such a section in a public repository.
+`--write` puts a new section below a `## Unreleased` at the top of the file,
+above the latest release; it replaces a section of the same version only where
+the first line of that section that is not blank is the head of the generated
+table, and otherwise stops without touching the file.
 
 ### Who calls it
 
@@ -175,7 +188,8 @@ and in the job that creates the GitHub release:
 
 It is red, naming why, when `CHANGELOG.md` is missing, has no heading
 `## X.Y.Z` or `## X.Y.Z (YYYY-MM-DD)` for the tag's version (`v` in front is
-read too), has two, has an empty section, still carries the draft marker, or —
+read too), has two, has an empty section, still carries the marker
+`changelog-draft` an earlier generator put on a public draft, or —
 in a public repository — names an internal address. Green, the notes file holds
 the section without its heading; whatever else the release notes carry (image
 coordinates, the generated list) is appended by the caller.

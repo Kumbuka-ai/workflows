@@ -353,9 +353,9 @@ jobs:
       - uses: actions/checkout@08c6903cd8c0fde910a37f88322edcfb5dd907a8 # v5.0.0
       - name: well-formed trailers green; missing, malformed and fenced red; Dependabot exempt
         run: bash scripts/changelog/tests/check-trailers.test.sh
-      - name: the internal table with the moved pins, the public draft, the file written
+      - name: the internal table with the moved pins, the public table, the file written
         run: bash scripts/changelog/tests/generate.test.sh
-      - name: the section of the tag green; missing, empty, doubled, draft and leaked red
+      - name: the section of the tag green; missing, empty, doubled, old draft and leaked red
         run: bash scripts/changelog/tests/release-section.test.sh
       - name: Install shellcheck ${{ env.SHELLCHECK_VERSION }}
         run: |

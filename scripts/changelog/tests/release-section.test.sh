@@ -42,6 +42,11 @@ notes_are "internal: the notes are the table of 0.9.0 alone" \
 check "the older section, the last of the file: green" 0 v0.8.0 "$internal"
 notes_are "the last section ends at the end of the file" \
   $'| Item | Repository | Pull request | Change | Dispatch |\n|---|---|---|---|---|\n|  | Kumbuka-ai/x | Kumbuka-ai/x #2 | Older | |'
+generated_public="${head}"$'## 0.4.0 (2026-12-28)\n\n| Repository | Pull request | Change |\n|---|---|---|\n| Kumbuka-ai/kumbuka-dispatch | Kumbuka-ai/kumbuka-dispatch #8 | A change |\n\n## 0.3.0\n\n- Older.\n'
+
+check "the generated public section in a public repository: green" 0 v0.4.0 "$generated_public" "changelog GREEN" true
+notes_are "the generated public section: the notes are its table" \
+  $'| Repository | Pull request | Change |\n|---|---|---|\n| Kumbuka-ai/kumbuka-dispatch | Kumbuka-ai/kumbuka-dispatch #8 | A change |'
 check "public section without a date: green" 0 v1.2.0 "$public" "changelog GREEN" true
 notes_are "public: the sub-headings stay, the next release does not" $'### Callers\n\n- A new call.'
 check "a tag given as a ref: green"          0 refs/tags/v1.1.0 "$public"
@@ -51,7 +56,7 @@ check "a prefix of the version is no section: red" 1 v1.2.0 $'## 1.2.0.1\n\n- x\
 check "no file: red"                         1 v1.2.0 "-absent-" "does not exist"
 check "an empty section: red"                1 v1.2.0 $'## 1.2.0\n\n\n## 1.1.0\n\n- Older.\n' "is empty"
 check "two sections of one version: red"     1 v1.2.0 $'## 1.2.0\n\n- a\n\n## 1.2.0 (2026-01-01)\n\n- b\n' "2 sections for 1.2.0"
-check "the generated draft: red"             1 v1.2.0 $'## 1.2.0\n\n<!-- changelog-draft: rewrite -->\n\n- Title\n' "still the generated draft"
+check "a draft of an earlier generator: red"  1 v1.2.0 $'## 1.2.0\n\n<!-- changelog-draft: rewrite -->\n\n- Title\n' "still a generated draft"
 check "an internal address in a public release: red" 1 v0.9.0 "$internal" "names an internal address" true
 check "a tag that is no version: red"        1 latest "$public" "is not vX.Y.Z"
 
