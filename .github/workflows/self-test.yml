@@ -340,3 +340,143 @@ jobs:
             exit 1
           fi
           echo "PASS  the fragment job failed at the schema check, and this job after it runs: the failure blocked nothing"
+
+  # The changelog (docs/changelog.md): the trailer check, the generator and the
+  # release step, as scripts on fixtures, through the actions, and the trailer
+  # check called on this repository's own pull requests as a caller calls it.
+  changelog-scripts:
+    name: changelog (trailer check, generator, release section, shellcheck)
+    # Own branches run on apollo, fork pull requests on a hosted runner.
+    runs-on: ${{ (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository) && 'apollo' || 'ubuntu-latest' }}
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@08c6903cd8c0fde910a37f88322edcfb5dd907a8 # v5.0.0
+      - name: well-formed trailers green; missing, malformed and fenced red; Dependabot exempt
+        run: bash scripts/changelog/tests/check-trailers.test.sh
+      - name: the internal table with the moved pins, the public draft, the file written
+        run: bash scripts/changelog/tests/generate.test.sh
+      - name: the section of the tag green; missing, empty, doubled, draft and leaked red
+        run: bash scripts/changelog/tests/release-section.test.sh
+      - name: Install shellcheck ${{ env.SHELLCHECK_VERSION }}
+        run: |
+          # The apollo runner image carries no shellcheck, the hosted one did.
+          # Into the job's own temp directory: the runner user has no sudo.
+          mkdir -p "$RUNNER_TEMP/bin"
+          curl -sSfL "https://github.com/koalaman/shellcheck/releases/download/${SHELLCHECK_VERSION}/shellcheck-${SHELLCHECK_VERSION}.linux.x86_64.tar.xz" \
+            | tar -xJ --strip-components=1 -C "$RUNNER_TEMP/bin" "shellcheck-${SHELLCHECK_VERSION}/shellcheck"
+          chmod 0755 "$RUNNER_TEMP/bin/shellcheck"
+          echo "$RUNNER_TEMP/bin" >> "$GITHUB_PATH"
+          "$RUNNER_TEMP/bin/shellcheck" --version
+      - name: shellcheck
+        run: shellcheck scripts/changelog/*.sh scripts/changelog/tests/*.sh
+
+  # The release step through the action, as a release workflow calls it: one
+  # case per expected outcome, each allowed to fail, compared at the end.
+  changelog-release-action:
+    name: changelog-release (the action, green and red cases)
+    # Own branches run on apollo, fork pull requests on a hosted runner.
+    runs-on: ${{ (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository) && 'apollo' || 'ubuntu-latest' }}
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@08c6903cd8c0fde910a37f88322edcfb5dd907a8 # v5.0.0
+      - name: the changelogs of the cases
+        run: |
+          mkdir -p "$RUNNER_TEMP/cl"
+          printf '# Changelog\n\n## 1.2.0 (2026-12-14)\n\n| Item | Repository | Pull request | Change | Dispatch |\n|---|---|---|---|---|\n| worklist://kumbuka/item/1 | Kumbuka-ai/x | Kumbuka-ai/x #3 | A change | |\n\n## 1.1.0 (2026-12-01)\n\n- Older.\n' > "$RUNNER_TEMP/cl/internal.md"
+          printf '# Changelog\n\n## 1.2.0\n\n<!-- changelog-draft: rewrite -->\n\n- Title\n' > "$RUNNER_TEMP/cl/draft.md"
+      - name: "case: the section is there"
+        id: present
+        continue-on-error: true
+        uses: ./.github/actions/changelog-release
+        with:
+          tag: v1.2.0
+          changelog: ${{ runner.temp }}/cl/internal.md
+          public: 'false'
+      - name: "case: no section for the tag"
+        id: absent
+        continue-on-error: true
+        uses: ./.github/actions/changelog-release
+        with:
+          tag: v1.3.0
+          changelog: ${{ runner.temp }}/cl/internal.md
+          public: 'false'
+      - name: "case: the generated draft"
+        id: draft
+        continue-on-error: true
+        uses: ./.github/actions/changelog-release
+        with:
+          tag: v1.2.0
+          changelog: ${{ runner.temp }}/cl/draft.md
+          public: 'false'
+      - name: "case: an internal address in a public release"
+        id: leaked
+        continue-on-error: true
+        uses: ./.github/actions/changelog-release
+        with:
+          tag: v1.2.0
+          changelog: ${{ runner.temp }}/cl/internal.md
+          public: 'true'
+      - name: every case has its expected outcome, and the notes are the section
+        env:
+          PRESENT: ${{ steps.present.outcome }}
+          ABSENT: ${{ steps.absent.outcome }}
+          DRAFT: ${{ steps.draft.outcome }}
+          LEAKED: ${{ steps.leaked.outcome }}
+          NOTES: ${{ steps.present.outputs.notes-file }}
+        run: |
+          fails=0
+          expect() { # <case> <expected> <actual>
+            if [ "$2" = "$3" ]; then echo "PASS  $1: $3"
+            else echo "::error title=changelog-release::case '$1' expected $2, got $3"; fails=$((fails+1)); fi
+          }
+          expect "the section is there"      success "$PRESENT"
+          expect "no section for the tag"    failure "$ABSENT"
+          expect "the generated draft"       failure "$DRAFT"
+          expect "an internal address, public" failure "$LEAKED"
+          expect "the notes begin with the table head" "| Item | Repository | Pull request | Change | Dispatch |" "$(head -1 "$NOTES" 2>/dev/null)"
+          expect "the notes end before 1.1.0" 0 "$(grep -c 'Older' "$NOTES" 2>/dev/null)"
+          [ "$fails" -eq 0 ]
+
+  # The generator through the action, on this repository's own history.
+  changelog-generate-action:
+    name: changelog-generate (the action on this repository)
+    # Own branches run on apollo, fork pull requests on a hosted runner.
+    runs-on: ${{ (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository) && 'apollo' || 'ubuntu-latest' }}
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@08c6903cd8c0fde910a37f88322edcfb5dd907a8 # v5.0.0
+        with:
+          fetch-depth: 0
+      - name: generate
+        id: gen
+        uses: ./.github/actions/changelog-generate
+        with:
+          version: 0.0.1
+          kind: internal
+          date: '2026-12-14'
+      - name: the section has its heading, its table head and a row per commit of the history
+        env:
+          SECTION: ${{ steps.gen.outputs.section-file }}
+        run: |
+          set -euo pipefail
+          [ "$(head -1 "$SECTION")" = "## 0.0.1 (2026-12-14)" ] || { echo "::error::heading: $(head -1 "$SECTION")"; exit 1; }
+          [ "$(sed -n 3p "$SECTION")" = "| Item | Repository | Pull request | Change | Dispatch |" ] || { echo "::error::no table head"; exit 1; }
+          rows=$(grep -c "^| .* | $GITHUB_REPOSITORY | " "$SECTION")
+          commits=$(git rev-list --first-parent --count HEAD)
+          [ "$rows" -eq "$commits" ] || { echo "::error::$rows rows for $commits commits"; exit 1; }
+          echo "PASS  $rows rows for $commits first-parent commits"
+
+  # The trailer check on this repository's own pull request, as a caller runs
+  # it. A pull request of this repository therefore carries its trailers.
+  changelog-trailers:
+    name: changelog (trailer check on this pull request)
+    if: github.event_name == 'pull_request'
+    # Own branches run on apollo, fork pull requests on a hosted runner.
+    runs-on: ${{ github.event.pull_request.head.repo.full_name == github.repository && 'apollo' || 'ubuntu-latest' }}
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      pull-requests: read
+    steps:
+      - uses: actions/checkout@08c6903cd8c0fde910a37f88322edcfb5dd907a8 # v5.0.0
+      - uses: ./.github/actions/pr-trailers
