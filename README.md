@@ -402,8 +402,12 @@ scripts/security-overview.sh --json     # raw data
 The `self-test` workflow runs on every push to `main` and every pull request:
 the shell test suites of the actions and the documentation fragment scripts,
 `shellcheck` (v0.11.0) over every script, the `gate` action through five cases
-and a live `needs`, and a call of `reusable-docs-fragment.yml` exactly as a module
-calls it — including a deliberately failing fragment that must block nothing.
+and a live `needs`, a call of `reusable-docs-fragment.yml` exactly as a module
+calls it — including a deliberately failing fragment that must block nothing —,
+the changelog actions (`changelog-release` through its green and red cases,
+`changelog-generate` on this repository's history) and the trailer check on the
+pull request itself. `pr-trailers.yml` runs the trailer check as every other
+repository runs it, as the check `trailers`, also when a description is edited.
 
 The test suites are plain bash and run locally:
 
@@ -430,6 +434,8 @@ bash scripts/docs-fragment/tests/publish.test.sh                 # needs oras
     reusable-docs-fragment.yml    documentation fragment, non-blocking
     overview.yml                  daily table of every repository's gates
     self-test.yml                 this repository's own CI
+    pr-trailers.yml               the trailer check of this repository's pull requests
+  pull_request_template.md        the description, ending with its trailers
   actions/
     gate/  pr-trailers/  changelog-generate/  changelog-release/
     semgrep-scan/  trivy-image-scan/  image-startfile-check/
